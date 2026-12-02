@@ -167,22 +167,29 @@ footer{background:#04132c;color:#c8d4e6;padding:28px 0;font-size:13px}.foot{disp
 </script>
 
 <script>
+/* Global visitor counter: every page view uses the same server-side counter.
+   No localStorage fallback is used, so different visitors cannot see separate totals. */
 (function(){
   const countEl = document.getElementById('visitor-count');
   if(!countEl) return;
-  fetch('https://api.counterapi.dev/v1/ultratough-precast-wall/visits/up')
-    .then(res => res.json())
-    .then(data => {
-      if(data && typeof data.count !== 'undefined') {
-        countEl.textContent = Number(data.count).toLocaleString('en-IN');
-      } else {
-        throw new Error('Invalid response');
-      }
+
+  fetch('https://api.counterapi.dev/v1/ultratough-precast-wall/visits/up', {
+    method: 'GET',
+    cache: 'no-store'
+  })
+    .then(response => {
+      if(!response.ok) throw new Error('Visitor counter service unavailable');
+      return response.json();
     })
-    .catch(() => {
-      let localViews = Number(localStorage.getItem('ut_local_views') || '0') + 1;
-      localStorage.setItem('ut_local_views', String(localViews));
-      countEl.textContent = localViews.toLocaleString('en-IN');
+    .then(data => {
+      const total = Number(data && data.count);
+      if(!Number.isFinite(total) || total < 0) throw new Error('Invalid counter response');
+      countEl.textContent = total.toLocaleString('en-IN');
+    })
+    .catch(error => {
+      console.error('Global visitor counter could not be loaded:', error);
+      countEl.textContent = 'अभी उपलब्ध नहीं';
+      countEl.title = 'Global visitor counter is temporarily unavailable';
     });
 })();
 </script>
