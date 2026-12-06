@@ -190,23 +190,54 @@ footer{background:#04132c;color:#c8d4e6;padding:28px 0;font-size:13px}.foot{disp
     const countElement = document.getElementById("global-visit-count");
     if (!countElement) return;
 
+    // Optional URL parameter ?reset_visit to test incrementing again on the same browser
+    if (window.location.search.includes("reset_visit")) {
+      localStorage.removeItem(`visited_${SITE_NAMESPACE}`);
+    }
+
     const storageKey = `visited_${SITE_NAMESPACE}`;
     const hasVisited = localStorage.getItem(storageKey);
 
-    const endpoint = hasVisited
+    // Primary CORS-friendly API (abacus.jasoncameron.dev) + fallback to counterapi.dev
+    const primaryUrl = hasVisited
+      ? `https://abacus.jasoncameron.dev/get/${SITE_NAMESPACE}/${COUNTER_KEY}`
+      : `https://abacus.jasoncameron.dev/hit/${SITE_NAMESPACE}/${COUNTER_KEY}`;
+
+    const backupUrl = hasVisited
       ? `https://api.counterapi.dev/v1/${SITE_NAMESPACE}/${COUNTER_KEY}`
       : `https://api.counterapi.dev/v1/${SITE_NAMESPACE}/${COUNTER_KEY}/up`;
 
-    fetch(endpoint)
-      .then((res) => res.json())
-      .then((data) => {
-        const apiCount = data.count || 1;
-        const finalCount = apiCount + STARTING_OFFSET;
+    function renderCount(rawValue) {
+      const num = Number(rawValue);
+      if (Number.isFinite(num) && num >= 0) {
+        const finalCount = num + STARTING_OFFSET;
         countElement.textContent = finalCount.toLocaleString("en-IN");
         localStorage.setItem(storageKey, "true");
+        return true;
+      }
+      return false;
+    }
+
+    fetch(primaryUrl, { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Primary API error");
+        return res.json();
+      })
+      .then((data) => {
+        if (!renderCount(data && data.value)) throw new Error("Invalid primary data");
       })
       .catch(() => {
-        countElement.textContent = (STARTING_OFFSET + 1).toLocaleString("en-IN");
+        fetch(backupUrl, { cache: "no-store" })
+          .then((res) => {
+            if (!res.ok) throw new Error("Backup API error");
+            return res.json();
+          })
+          .then((data) => {
+            if (!renderCount(data && data.count)) throw new Error("Invalid backup data");
+          })
+          .catch(() => {
+            countElement.textContent = (STARTING_OFFSET + 1).toLocaleString("en-IN");
+          });
       });
   })();
 </script>
