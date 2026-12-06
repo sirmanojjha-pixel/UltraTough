@@ -48,6 +48,15 @@ footer{background:#04132c;color:#c8d4e6;padding:28px 0;font-size:13px}.foot{disp
 .slider-dot{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,.5);cursor:pointer;padding:0;transition:.2s}
 .slider-dot.active{background:var(--yellow);transform:scale(1.15)}
 @media(max-width:680px){.about-slide img{height:300px}.slider-btn{width:34px;height:34px;font-size:16px}}
+
+/* Global Visitor Counter Styles */
+.visitor-counter-wrapper{display:inline-flex;justify-content:center;align-items:center}
+.visitor-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);color:#f9fafb;border:1px solid rgba(255,217,0,.4);padding:6px 16px;border-radius:999px;font-family:system-ui,-apple-system,Arial,sans-serif;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.pulse-dot{width:8px;height:8px;background-color:#10b981;border-radius:50%;display:inline-block;animation:visitorPulse 2s infinite}
+.visitor-label{font-weight:600;color:#d8e2f2}
+.visitor-number{font-weight:800;color:var(--yellow);font-variant-numeric:tabular-nums;letter-spacing:.4px}
+@keyframes visitorPulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6)}70%{box-shadow:0 0 0 6px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+@media(max-width:480px){.visitor-badge{font-size:12px;padding:5px 13px}}
 </style>
 </head>
 <body>
@@ -130,7 +139,13 @@ footer{background:#04132c;color:#c8d4e6;padding:28px 0;font-size:13px}.foot{disp
 </div>
 </div></div></section>
 </main>
-<footer><div class="container foot" style="align-items:center;"><span>© <span id="year"></span> <strong>UltraTough Precast Boundary Wall</strong>. सर्वाधिकार सुरक्षित।</span><span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,217,0,0.12);border:1px solid rgba(255,217,0,0.35);color:#ffd900;padding:4px 12px;border-radius:999px;font-weight:700;font-size:12px;">👁️ कुल विज़िटर्स: <strong id="visitor-count" style="color:#fff;">...</strong></span><span>मजबूती • भरोसा • सुरक्षा</span></div></footer>
+<footer><div class="container foot" style="align-items:center;"><span>© <span id="year"></span> <strong>UltraTough Precast Boundary Wall</strong>. सर्वाधिकार सुरक्षित।</span><div class="visitor-counter-wrapper">
+  <div class="visitor-badge">
+    <span class="pulse-dot"></span>
+    <span class="visitor-label">Global Visitors:</span>
+    <span id="global-visit-count" class="visitor-number">...</span>
+  </div>
+</div><span>मजबूती • भरोसा • सुरक्षा</span></div></footer>
 <a class="float-wa" href="https://wa.me/916207758737?text=Namaste%2C%20UltraTough%20ke%20products%20ki%20jankari%20chahiye." aria-label="WhatsApp पर संपर्क करें">☏ WhatsApp</a>
 <script>document.getElementById('year').textContent=new Date().getFullYear();document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>document.querySelector('.links').classList.remove('open')));</script>
 
@@ -167,30 +182,32 @@ footer{background:#04132c;color:#c8d4e6;padding:28px 0;font-size:13px}.foot{disp
 </script>
 
 <script>
-/* Global visitor counter: every page view uses the same server-side counter.
-   No localStorage fallback is used, so different visitors cannot see separate totals. */
-(function(){
-  const countEl = document.getElementById('visitor-count');
-  if(!countEl) return;
+  (function () {
+    const SITE_NAMESPACE = "ultratough-precast-wall-2026";
+    const COUNTER_KEY = "global-visitors";
+    const STARTING_OFFSET = 0;
 
-  fetch('https://api.counterapi.dev/v1/ultratough-precast-wall/visits/up', {
-    method: 'GET',
-    cache: 'no-store'
-  })
-    .then(response => {
-      if(!response.ok) throw new Error('Visitor counter service unavailable');
-      return response.json();
-    })
-    .then(data => {
-      const total = Number(data && data.count);
-      if(!Number.isFinite(total) || total < 0) throw new Error('Invalid counter response');
-      countEl.textContent = total.toLocaleString('en-IN');
-    })
-    .catch(error => {
-      console.error('Global visitor counter could not be loaded:', error);
-      countEl.textContent = 'अभी उपलब्ध नहीं';
-      countEl.title = 'Global visitor counter is temporarily unavailable';
-    });
-})();
+    const countElement = document.getElementById("global-visit-count");
+    if (!countElement) return;
+
+    const storageKey = `visited_${SITE_NAMESPACE}`;
+    const hasVisited = localStorage.getItem(storageKey);
+
+    const endpoint = hasVisited
+      ? `https://api.counterapi.dev/v1/${SITE_NAMESPACE}/${COUNTER_KEY}`
+      : `https://api.counterapi.dev/v1/${SITE_NAMESPACE}/${COUNTER_KEY}/up`;
+
+    fetch(endpoint)
+      .then((res) => res.json())
+      .then((data) => {
+        const apiCount = data.count || 1;
+        const finalCount = apiCount + STARTING_OFFSET;
+        countElement.textContent = finalCount.toLocaleString("en-IN");
+        localStorage.setItem(storageKey, "true");
+      })
+      .catch(() => {
+        countElement.textContent = (STARTING_OFFSET + 1).toLocaleString("en-IN");
+      });
+  })();
 </script>
 </body></html>
